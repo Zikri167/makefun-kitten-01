@@ -203,10 +203,21 @@ for y in range(H):
         canvas[i + 2] = int(b)
 
 glow(512, 420, 560, (255, 252, 236), 0.55)
-for bx, by, br, ba in [(120, 150, 70, 0.16), (880, 110, 55, 0.14), (930, 300, 42, 0.12),
-                       (90, 360, 46, 0.11), (760, 180, 34, 0.13), (210, 90, 30, 0.12),
-                       (640, 90, 26, 0.10), (60, 560, 38, 0.08), (960, 520, 40, 0.08)]:
+# warm halo of light sitting behind the head, so the kitten glows against
+# the room instead of pasting onto a flat wash
+glow(512, 368, 448, (255, 233, 180), 0.34)
+glow(512, 338, 262, (255, 247, 216), 0.26)
+glow(512, 540, 520, (255, 220, 172), 0.12)
+for bx, by, br, ba in [(120, 150, 70, 0.20), (880, 110, 55, 0.18), (930, 300, 42, 0.15),
+                       (90, 360, 46, 0.14), (760, 180, 34, 0.16), (210, 90, 30, 0.15),
+                       (640, 90, 26, 0.13), (60, 560, 38, 0.10), (960, 520, 40, 0.10),
+                       (150, 250, 26, 0.12), (900, 430, 30, 0.11), (330, 120, 22, 0.11)]:
     glow(bx, by, br, (255, 255, 248), ba)
+# a few faint bokeh rings drifting at the edges, kept well clear of the face
+for bx, by, br in [(118, 148, 52), (884, 112, 40), (932, 302, 30), (88, 362, 34)]:
+    ring = [(bx + math.cos(i / 28 * math.tau) * br, by + math.sin(i / 28 * math.tau) * br)
+            for i in range(29)]
+    stroke(ring, 3.0, (255, 252, 240), 0.08)
 
 # vignette
 for y in range(H):
@@ -231,48 +242,99 @@ def fur_tone(base, spread=14):
 # chest fluff behind the blanket line
 ellipse(512, 720, 300, 190, FUR_SHADE, 0.85, feather=30)
 
-# ears (behind head)
+# ears (behind head): low, plump and round-tipped, tucked into the crown
+# so they read as fur and cartilage, never as triangles of card
 def ear(side):
-    sx = HEAD[0] + side * 200
-    base_y = HEAD[1] - 112
-    tip = (sx + side * 48, base_y - 138)
-    left = bez((sx - side * 112, base_y + 78), (sx - side * 96, base_y - 62), tip, 16)
-    right = bez(tip, (sx + side * 88, base_y - 56), (sx + side * 116, base_y + 84), 16)
-    bottom = bez((sx + side * 116, base_y + 84), (sx, base_y + 124),
-                 (sx - side * 112, base_y + 78), 12)
-    outline = left + right[1:] + bottom[1:]
-    fill_poly(outline, (246, 205, 150), 1.0, feather=3.0)
-    stroke(outline + [outline[0]], 7, (233, 176, 112), 0.55)
-    # round the tip so the ear feels soft, not cut from card
-    ellipse(tip[0], tip[1] + 10, 26, 22, (246, 205, 150), 0.9, feather=8)
-    ellipse(tip[0], tip[1] + 12, 18, 15, GINGER, 0.35, feather=8)
-    # warm ginger wash over the upper ear
-    wash = bez((sx - side * 92, base_y - 30), (sx - side * 60, base_y - 96), tip, 12) + \
-        bez(tip, (sx + side * 70, base_y - 80), (sx + side * 88, base_y - 16), 12)[1:] + \
-        bez((sx + side * 88, base_y - 16), (sx, base_y + 14), (sx - side * 92, base_y - 30), 10)[1:]
-    fill_poly(wash, GINGER, 0.5, feather=6.0)
-    # inner ear: a generous rounded triangle of soft pink
-    inner = bez((sx - side * 64, base_y + 30), (sx - side * 52, base_y - 52),
-                (sx + side * 26, base_y - 102), 12) + \
-        bez((sx + side * 26, base_y - 102), (sx + side * 56, base_y - 40),
-            (sx + side * 68, base_y + 36), 12)[1:] + \
-        bez((sx + side * 68, base_y + 36), (sx, base_y + 62), (sx - side * 64, base_y + 30), 10)[1:]
-    fill_poly(inner, PINK, 0.95, feather=4.0)
-    fill_poly(inner, (252, 190, 196), 0.35, feather=8.0)
-    # fine fur strokes sweeping up the ear
-    for k in range(26):
+    sx = HEAD[0] + side * 196
+    base_y = HEAD[1] - 104
+    tip = (sx + side * 34, base_y - 116)
+    base_out = (sx + side * 104, base_y + 72)
+    base_in = (sx - side * 100, base_y + 64)
+    tip_out = (sx + side * 58, base_y - 100)
+    tip_in = (sx + side * 6, base_y - 106)
+    # both flanks bow outward and the tip rolls over in one wide curve,
+    # so the silhouette stays plump all the way around
+    outer = bez(base_out, (sx + side * 112, base_y - 34), tip_out, 16)
+    crown = bez(tip_out, (sx + side * 40, base_y - 130), tip_in, 12)
+    inner_side = bez(tip_in, (sx - side * 74, base_y - 44), base_in, 16)
+    bottom = bez(base_in, (sx - side * 6, base_y + 104), base_out, 12)
+    outline = outer + crown[1:] + inner_side[1:] + bottom[1:]
+    ear_base = (248, 214, 162)
+    # a soft shadow copy first, nudged down, so the ear lifts off the room
+    fill_poly([(x, y + 7) for x, y in outline], (228, 172, 118), 0.35, feather=7.0)
+    fill_poly(outline, ear_base, 1.0, feather=6.0)
+    # feather the silhouette with two wide, faint passes of its own colour
+    # instead of a drawn outline; the edge dissolves like short fur
+    stroke(outline + [outline[0]], 15, ear_base, 0.22)
+    stroke(outline + [outline[0]], 8, (240, 196, 136), 0.28)
+    # colour settles in layers: ginger warmth up top, cream melting down
+    # into the crown at the base
+    wash = bez((sx - side * 84, base_y - 22), (sx - side * 52, base_y - 88), tip_in, 12) + \
+        bez(tip_in, (sx + side * 44, base_y - 104), (sx + side * 78, base_y - 24), 12)[1:] + \
+        bez((sx + side * 78, base_y - 24), (sx, base_y + 8), (sx - side * 84, base_y - 22), 10)[1:]
+    fill_poly(wash, GINGER, 0.34, feather=8.0)
+    # one soft ginger line along the outer rim keeps the ear readable
+    # at a glance without bringing back the cardboard edge
+    stroke(outer + crown[1:], 6, GINGER_DEEP, 0.27, taper=0.3)
+    ellipse(sx + side * 30, base_y - 78, 52, 40, GINGER_DEEP, 0.16, feather=22)
+    ellipse(sx, base_y + 52, 96, 44, FUR, 0.5, feather=26)
+    ellipse(sx, base_y + 66, 78, 30, FUR_LIGHT, 0.35, feather=22)
+    # inner ear: a rounded teardrop whose pink deepens toward its heart
+    # and fades out at every edge, the way real ear skin catches light
+    inner = bez((sx - side * 50, base_y + 36), (sx - side * 58, base_y - 28),
+                (sx + side * 14, base_y - 84), 12) + \
+        bez((sx + side * 14, base_y - 84), (sx + side * 52, base_y - 26),
+            (sx + side * 50, base_y + 40), 12)[1:] + \
+        bez((sx + side * 50, base_y + 40), (sx, base_y + 58), (sx - side * 50, base_y + 36), 10)[1:]
+    fill_poly(inner, (252, 198, 200), 0.92, feather=6.0)
+    heart_c = (sx + side * 2, base_y - 12)
+    smaller = [(heart_c[0] + (x - heart_c[0]) * 0.7, heart_c[1] + (y - heart_c[1]) * 0.7)
+               for x, y in inner]
+    fill_poly(smaller, PINK, 0.62, feather=8.0)
+    ellipse(sx, base_y + 2, 24, 32, PINK_DEEP, 0.34, feather=13)
+    ellipse(sx - side * 8, base_y - 34, 15, 20, (255, 222, 222), 0.4, feather=10)
+    # cream fringe lapping over the pink rim, so no hard edge survives
+    for k in range(34):
         t = rng.random()
-        bx = sx + side * rng.uniform(-70, 70) * (1 - t * 0.5)
-        by = base_y + 16 - t * 120
-        stroke(bez((bx, by), (bx + side * 4, by - 12), (bx + side * 8, by - 24), 5),
-               2.4, fur_tone((246, 205, 150), 12), 0.5, taper=0.5)
-    # soft tuft at the tip
-    for k in range(6):
-        a = -0.4 + k * 0.17
-        p0 = (tip[0], tip[1] + 14)
-        p1 = (tip[0] + math.sin(a + side * 0.3) * 20, tip[1] - 6)
-        p2 = (tip[0] + math.sin(a + side * 0.3) * 34, tip[1] - 20 - k % 3 * 5)
-        stroke(bez(p0, p1, p2, 8), 3.0, FUR_LIGHT, 0.8, taper=0.7)
+        edge_x = sx + side * rng.uniform(-52, 52)
+        edge_y = base_y + 34 - t * 96
+        lean = side * rng.uniform(-7, 7)
+        stroke(bez((edge_x, edge_y + 12), (edge_x + lean * 0.5, edge_y + 2),
+                   (edge_x + lean, edge_y - rng.uniform(7, 15)), 5),
+               rng.uniform(1.8, 2.8), fur_tone(FUR_LIGHT, 6), rng.uniform(0.3, 0.55), taper=0.55)
+    # fur flowing up the whole ear, denser than before and mixed in tone
+    for k in range(64):
+        t = rng.random()
+        bx = sx + side * rng.uniform(-78, 78) * (1 - t * 0.42) + side * 16 * t
+        by = base_y + 40 - t * 138
+        ln = rng.uniform(13, 27)
+        tone = fur_tone(GINGER, 12) if rng.random() < 0.32 else fur_tone(ear_base, 12)
+        stroke(bez((bx, by), (bx + side * rng.uniform(0, 6), by - ln * 0.55),
+                   (bx + side * rng.uniform(2, 10), by - ln), 5),
+               rng.uniform(1.9, 3.0), tone, rng.uniform(0.26, 0.5), taper=0.5)
+    # short strokes crossing the outer silhouette fuzz the ear's rim
+    for k in range(26):
+        t = k / 25
+        # walk the upper rim by hand: from outer base, over the tip, down inside
+        if t < 0.5:
+            u = t * 2
+            ex = base_out[0] + (tip_out[0] - base_out[0]) * u + side * math.sin(u * math.pi) * 14
+            ey = base_out[1] + (tip_out[1] - base_out[1]) * u
+        else:
+            u = (t - 0.5) * 2
+            ex = tip_out[0] + (tip_in[0] - tip_out[0]) * u
+            ey = tip_out[1] + (tip_in[1] - tip_out[1]) * u - math.sin(u * math.pi) * 16
+        ln = rng.uniform(8, 17)
+        stroke(bez((ex - side * 6, ey + 5), (ex, ey - ln * 0.5),
+                   (ex + side * rng.uniform(0, 7), ey - ln), 5),
+               rng.uniform(2.0, 3.2), fur_tone(ear_base, 10), rng.uniform(0.35, 0.6), taper=0.55)
+    # a fine fan of tuft hairs curling off the rounded tip
+    for k in range(9):
+        a = -0.55 + k * 0.14
+        p0 = (tip[0], tip[1] + 16)
+        p1 = (tip[0] + math.sin(a + side * 0.35) * 17, tip[1] - 3)
+        p2 = (tip[0] + math.sin(a + side * 0.35) * 29, tip[1] - 17 - (k % 3) * 4)
+        stroke(bez(p0, p1, p2, 8), 2.2, FUR_LIGHT, 0.55, taper=0.7)
 
 # head base with a slightly squarish-cheek silhouette: two stacked ellipses
 ellipse(HEAD[0], HEAD[1] - 26, HRX - 22, HRY - 30, FUR, 1.0, feather=6)
@@ -282,22 +344,37 @@ ellipse(HEAD[0], HEAD[1] + 44, HRX, HRY - 62, FUR, 1.0, feather=6)
 ear(-1)
 ear(1)
 
-# melt each ear base into the crown: soft fur wash plus strokes crossing the seam
+# melt each ear base into the crown: layered washes, then long strokes
+# woven both ways across the seam until no join can be found
 for side in (-1, 1):
-    sx = HEAD[0] + side * 200
-    ellipse(sx, HEAD[1] - 18, 118, 46, FUR, 0.5, feather=26)
-    for k in range(70):
-        bx = sx + rng.uniform(-104, 104)
-        by = HEAD[1] - 58 + rng.uniform(-10, 26)
-        ln = rng.uniform(16, 34)
-        stroke(bez((bx, by), (bx + rng.uniform(-5, 5), by + ln * 0.55),
-                   (bx + rng.uniform(-8, 8), by + ln), 6),
-               rng.uniform(2.2, 3.6), fur_tone(FUR, 12), rng.uniform(0.28, 0.52), taper=0.5)
-    for k in range(24):
-        bx = sx + rng.uniform(-58, 58)
-        by = HEAD[1] - 44 + rng.uniform(-6, 14)
-        stroke(bez((bx, by), (bx + rng.uniform(-4, 4), by + 10), (bx + rng.uniform(-6, 6), by + 20), 5),
-               2.6, fur_tone((240, 196, 138), 12), rng.uniform(0.3, 0.55), taper=0.5)
+    sx = HEAD[0] + side * 196
+    ellipse(sx, HEAD[1] - 26, 126, 54, FUR, 0.55, feather=30)
+    ellipse(sx, HEAD[1] - 44, 104, 38, (244, 212, 160), 0.32, feather=26)
+    ellipse(sx, HEAD[1] - 6, 112, 34, FUR_LIGHT, 0.3, feather=24)
+    # crown fur sweeping down over the ear's lower edge
+    for k in range(120):
+        bx = sx + rng.uniform(-108, 108)
+        by = HEAD[1] - 92 + rng.uniform(-8, 30)
+        ln = rng.uniform(30, 58)
+        tone = fur_tone((240, 196, 138), 12) if rng.random() < 0.3 else fur_tone(FUR, 12)
+        stroke(bez((bx, by), (bx + rng.uniform(-6, 6), by + ln * 0.55),
+                   (bx + rng.uniform(-9, 9), by + ln), 6),
+               rng.uniform(2.2, 3.8), tone, rng.uniform(0.28, 0.55), taper=0.5)
+    # ear fur reaching back down into the crown, against the first weave
+    for k in range(52):
+        bx = sx + rng.uniform(-84, 84)
+        by = HEAD[1] - 30 + rng.uniform(-6, 18)
+        ln = rng.uniform(20, 38)
+        stroke(bez((bx, by), (bx + rng.uniform(-5, 5), by + ln * 0.5),
+                   (bx + rng.uniform(-8, 8), by + ln), 5),
+               rng.uniform(2.0, 3.2), fur_tone((246, 208, 150), 12),
+               rng.uniform(0.3, 0.55), taper=0.5)
+    # a last scatter of pale flyaways right on the old seam line
+    for k in range(36):
+        bx = sx + rng.uniform(-96, 96)
+        by = HEAD[1] - 52 + rng.uniform(-6, 10)
+        stroke(bez((bx, by), (bx + rng.uniform(-4, 4), by + 11), (bx + rng.uniform(-7, 7), by + 22), 5),
+               2.4, fur_tone(FUR_LIGHT, 6), rng.uniform(0.35, 0.6), taper=0.5)
 
 # ginger crown patch, settled into the top of the head
 ellipse(512, 252, 150, 78, GINGER, 0.55, feather=52)
@@ -327,13 +404,13 @@ for k in range(340):
     ey = HEAD[1] + 10 + math.sin(ang) * (HRY - 40)
     length = rng.uniform(12, 30)
     if math.sin(ang) < -0.72:
-        length *= 0.55  # keep the crown soft, not spiky
+        length *= 0.45  # keep the crown soft, not spiky
     sway = rng.uniform(-0.35, 0.35)
     p0 = (ex - math.cos(ang) * 10, ey - math.sin(ang) * 10)
     p1 = (ex + math.cos(ang + sway) * length * 0.6, ey + math.sin(ang + sway) * length * 0.6)
     p2 = (ex + math.cos(ang + sway * 1.6) * length, ey + math.sin(ang + sway * 1.6) * length + 4)
     tone = fur_tone((240, 196, 138), 14) if (ey < 320 and rng.random() < 0.28) else fur_tone(FUR, 16)
-    stroke(bez(p0, p1, p2, 7), rng.uniform(3.0, 5.2), tone, rng.uniform(0.5, 0.85), taper=0.55)
+    stroke(bez(p0, p1, p2, 7), rng.uniform(2.8, 4.8), tone, rng.uniform(0.42, 0.74), taper=0.55)
 
 # cheek tufts
 for side in (-1, 1):
@@ -366,21 +443,25 @@ for k in range(920):
     p1 = (fx + vx / norm * ln * 0.5, fy + vy / norm * ln * 0.5)
     p2 = (fx + vx / norm * ln, fy + vy / norm * ln + 3)
     tone = fur_tone((240, 196, 138), 12) if (fy < 320 and rng.random() < 0.3) else fur_tone(FUR, 15)
-    stroke(bez(p0, p1, p2, 6), rng.uniform(2.0, 3.4), tone, rng.uniform(0.2, 0.45), taper=0.5)
+    stroke(bez(p0, p1, p2, 6), rng.uniform(2.0, 3.4), tone, rng.uniform(0.18, 0.4), taper=0.5)
 
 # crown tabby hints: three wide, whisper-soft ginger stripes
 for off, wd in [(-56, 34), (0, 38), (56, 34)]:
     pts = bez((512 + off * 0.8, 216), (512 + off, 256), (512 + off * 1.12, 308), 14)
     stroke(pts, wd, GINGER_DEEP, 0.065, taper=0.6)
 
-# warm rim light hugging the true crown silhouette, wide and soft
-rim = []
-for i in range(41):
-    t = i / 40
-    ang = math.pi * (1.12 + 0.76 * t)
-    rim.append((512 + math.cos(ang) * 306, 412 + math.sin(ang) * 258))
-stroke(rim, 22, (255, 222, 158), 0.16, taper=0.4)
-stroke(rim, 9, (255, 240, 196), 0.20, taper=0.4)
+# a whisper of rim light kept strictly inside the crown silhouette,
+# fading out toward both cheeks; nothing floats above the head any more
+for i in range(36):
+    t0 = i / 36
+    t1 = (i + 1) / 36
+    fade = math.sin(t0 * math.pi) ** 1.4
+    seg = []
+    for t in (t0, (t0 + t1) / 2, t1):
+        ang = math.pi * (1.16 + 0.68 * t)
+        seg.append((512 + math.cos(ang) * 288, 414 + math.sin(ang) * 240))
+    stroke(seg, 11, (255, 238, 196), 0.13 * fade)
+    stroke(seg, 5, (255, 248, 222), 0.12 * fade)
 
 # ---------------------------------------------------------------- face
 
@@ -426,9 +507,9 @@ def eye(cx, cy, side):
     stroke(low, 3.4, (255, 236, 196), 0.75, taper=0.4)
     # inner brow raised in a plea: a clear arc tilting up toward the nose
     brow = bez((cx + side * 50, cy - 110), (cx + side * 4, cy - 132), (cx - side * 50, cy - 144), 14)
-    stroke(brow, 6.5, (196, 138, 84), 0.55, taper=0.45)
+    stroke(brow, 7.5, (200, 142, 88), 0.48, taper=0.45)
     brow2 = bez((cx + side * 42, cy - 98), (cx + side * 0, cy - 116), (cx - side * 42, cy - 126), 14)
-    stroke(brow2, 4, (212, 156, 100), 0.4, taper=0.45)
+    stroke(brow2, 5, (214, 160, 104), 0.34, taper=0.45)
 
 eye(398, 472, -1)
 eye(626, 472, 1)
@@ -506,6 +587,13 @@ for row_i in range(9):
         stroke(bez((xx - 11, yy - 7), (xx - 4, yy + 5), (xx, yy + 9), 6), 3.4, tone, 0.30, taper=0.3)
         stroke(bez((xx + 11, yy - 7), (xx + 4, yy + 5), (xx, yy + 9), 6), 3.4, tone, 0.30, taper=0.3)
 
+# the head's own shadow pooled on the blanket under the chin, laid down
+# after the knit so the kitten sits in the scene instead of hovering
+ellipse(512, 744, 274, 31, (196, 104, 78), 0.30, feather=22)
+ellipse(512, 736, 198, 19, (176, 90, 64), 0.20, feather=15)
+ellipse(300, 742, 120, 16, (190, 100, 74), 0.16, feather=16)
+ellipse(724, 742, 120, 16, (190, 100, 74), 0.16, feather=16)
+
 # ---------------------------------------------------------------- paws
 
 # small paw resting on the blanket edge, left side
@@ -516,9 +604,14 @@ ellipse(292, 708, 74, 45, FUR, 1.0, feather=5, rot=-0.12)
 for tx in (250, 292, 334):
     ellipse(tx, 682, 26, 20, FUR, 1.0, feather=5)
 ellipse(290, 698, 64, 36, FUR_LIGHT, 0.85, feather=8, rot=-0.12)
+# shade tucked under each toe and along the paw's lower edge, so the
+# little paw has form instead of floating as a pale mitten
+for tx in (250, 292, 334):
+    ellipse(tx, 702, 23, 12, FUR_SHADE, 0.3, feather=8)
+ellipse(292, 742, 66, 16, FUR_SHADE, 0.35, feather=10)
 for off in (-32, 0, 32):
-    stroke(bez((292 + off, 690), (292 + off + 2, 706), (292 + off + 3, 722), 6),
-           4.2, (206, 168, 124), 0.85, taper=0.3)
+    stroke(bez((292 + off, 688), (292 + off + 2, 708), (292 + off + 3, 730), 6),
+           4.6, (196, 152, 108), 0.9, taper=0.3)
 for k in range(40):
     ang = rng.uniform(math.pi * 0.9, math.pi * 1.9)
     fx = 292 + math.cos(ang) * rng.uniform(40, 70)
@@ -526,25 +619,111 @@ for k in range(40):
     stroke(bez((fx, fy), (fx + rng.uniform(-4, 4), fy - 6), (fx + rng.uniform(-6, 6), fy - 12), 5),
            2.2, fur_tone(FUR_LIGHT, 6), 0.45, taper=0.5)
 
+# a small ball of yarn left on the blanket near the little paw, one loose
+# strand wandering up toward it: the kitten was playing a moment ago
+YARN = (238, 158, 102)
+YARN_DEEP = (198, 108, 68)
+YARN_LIGHT = (255, 222, 178)
+BALL = (154, 910)
+# the loose strand lies in a lazy S across the blanket and ends in a
+# small hook just under the little paw, as if dropped mid-bat
+strand = bez((186, 874), (226, 854), (240, 824), 12) + \
+    bez((240, 824), (250, 798), (268, 780), 10)[1:] + \
+    bez((268, 780), (282, 768), (276, 756), 8)[1:]
+stroke([(x + 3, y + 5) for x, y in strand], 7.5, (186, 98, 74), 0.22)
+stroke(strand, 6.5, YARN_DEEP, 0.9)
+stroke([(x - 1, y - 2) for x, y in strand], 2.4, YARN_LIGHT, 0.6)
+ellipse(156, 958, 58, 13, (178, 92, 66), 0.32, feather=9)
+ellipse(BALL[0], BALL[1], 56, 52, YARN, 1.0, feather=4)
+ellipse(170, 926, 44, 37, (220, 132, 84), 0.5, feather=14)
+ellipse(134, 888, 31, 25, YARN_LIGHT, 0.6, feather=12)
+# wraps wind around the ball at drifting angles, each a soft band with
+# its own highlight, never a tidy grid
+for a1, a2, bow, al in [(190, 350, 16, 0.4), (175, 15, 24, 0.44), (160, 32, 19, 0.4),
+                        (205, 333, 30, 0.36), (148, 44, 12, 0.3)]:
+    p1 = (BALL[0] + 54 * math.cos(math.radians(a1)), BALL[1] + 50 * math.sin(math.radians(a1)))
+    p2 = (BALL[0] + 54 * math.cos(math.radians(a2)), BALL[1] + 50 * math.sin(math.radians(a2)))
+    mid = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + bow)
+    wrap = bez(p1, mid, p2, 14)
+    stroke(wrap, 7, YARN_DEEP, al)
+    stroke([(x, y - 3) for x, y in wrap], 2.6, YARN_LIGHT, 0.5)
+for a1, a2, bow in [(252, 68, -13), (232, 50, -9)]:
+    p1 = (BALL[0] + 54 * math.cos(math.radians(a1)), BALL[1] + 50 * math.sin(math.radians(a1)))
+    p2 = (BALL[0] + 54 * math.cos(math.radians(a2)), BALL[1] + 50 * math.sin(math.radians(a2)))
+    mid = ((p1[0] + p2[0]) / 2 + bow, (p1[1] + p2[1]) / 2)
+    wrap = bez(p1, mid, p2, 14)
+    stroke(wrap, 6, YARN_DEEP, 0.3)
+    stroke([(x - 3, y) for x, y in wrap], 2.2, YARN_LIGHT, 0.42)
+stroke(bez((172, 866), (184, 852), (196, 850), 8), 4.2, YARN_DEEP, 0.75, taper=0.4)
+
 # the big reaching paw: foreground, lower right, coming at the viewer
 glow(672, 884, 210, (178, 92, 66), 0.42)
 ellipse(676, 956, 170, 40, (186, 98, 74), 0.3, feather=20)
-# forearm sweeping in from the lower right corner, wide and furry
-arm = bez((1010, 1030), (902, 944), (770, 876), 22)
-for wd, col, al in [(176, FUR_SHADE, 0.9), (156, FUR, 1.0), (120, FUR_LIGHT, 0.5)]:
-    stroke(arm, wd, col, al)
-stroke([(x + 26, y + 44) for x, y in arm], 46, FUR_SHADE, 0.4)
-stroke([(x - 30, y - 40) for x, y in arm], 30, (255, 246, 226), 0.35)
-for k in range(90):
+# forearm sweeping in from the lower right corner: a tapering, rounded
+# limb built from stacked ellipses, lit from above and shaded below,
+# so it carries volume instead of reading as a flat ribbon
+arm_p0, arm_p1, arm_p2 = (1036, 1054), (916, 950), (766, 872)
+arm = bez(arm_p0, arm_p1, arm_p2, 30)
+# the shadow the arm lays across the blanket
+stroke([(x + 12, y + 40) for x, y in arm], 148, (186, 98, 74), 0.20)
+ARM_ROT = 0.59
+
+
+def arm_radius(t):
+    return 82 - 27 * t
+
+
+for layer in range(4):
+    for i, (ax, ay) in enumerate(arm):
+        t = i / (len(arm) - 1)
+        r = arm_radius(t)
+        if layer == 0:
+            ellipse(ax, ay, r * 1.32, r * 0.84, FUR_SHADE, 0.95, feather=10, rot=ARM_ROT)
+        elif layer == 1:
+            ellipse(ax - 7, ay - 9, r * 1.24, r * 0.76, FUR, 1.0, feather=10, rot=ARM_ROT)
+        elif layer == 2:
+            ellipse(ax + 15, ay + 23, r * 0.92, r * 0.44, FUR_SHADE, 0.34, feather=15, rot=ARM_ROT)
+        else:
+            ellipse(ax - 17, ay - 21, r * 0.96, r * 0.5, FUR_LIGHT, 0.5, feather=15, rot=ARM_ROT)
+# a faint ginger wash along the forearm echoes the crown patch
+ellipse(868, 934, 66, 34, GINGER, 0.16, feather=20, rot=ARM_ROT)
+ellipse(806, 900, 44, 24, GINGER, 0.12, feather=18, rot=ARM_ROT)
+# fur streaming along the limb, pale on the lit upper edge, warmer below
+for k in range(190):
     t = rng.random()
     u = 1 - t
-    ax = u * u * 1010 + 2 * u * t * 902 + t * t * 770
-    ay = u * u * 1030 + 2 * u * t * 944 + t * t * 876
-    off = rng.uniform(-52, 52)
-    fx, fy = ax + off * 0.6, ay + off * 0.8
-    ln = rng.uniform(10, 22)
-    stroke(bez((fx, fy), (fx - ln * 0.4, fy - ln * 0.4), (fx - ln * 0.7, fy - ln * 0.8), 5),
-           rng.uniform(2.0, 3.4), fur_tone(FUR, 14), rng.uniform(0.3, 0.6), taper=0.5)
+    ax = u * u * arm_p0[0] + 2 * u * t * arm_p1[0] + t * t * arm_p2[0]
+    ay = u * u * arm_p0[1] + 2 * u * t * arm_p1[1] + t * t * arm_p2[1]
+    r = arm_radius(t)
+    off = rng.uniform(-0.72, 0.72) * r
+    fx = ax + 0.56 * off
+    fy = ay - 0.83 * off
+    ln = rng.uniform(12, 25)
+    sway = rng.uniform(-4, 4)
+    tone = fur_tone(FUR_LIGHT, 6) if off > 6 else fur_tone(FUR, 13)
+    if off < -r * 0.4:
+        tone = fur_tone(FUR_SHADE, 10)
+    if rng.random() < 0.14:
+        tone = fur_tone((240, 198, 140), 12)
+    stroke(bez((fx, fy), (fx - 0.83 * ln * 0.5 + sway, fy - 0.56 * ln * 0.5),
+               (fx - 0.83 * ln + sway * 1.6, fy - 0.56 * ln), 5),
+           rng.uniform(1.9, 3.2), tone, rng.uniform(0.28, 0.55), taper=0.5)
+# fuzz along both edges so the limb's silhouette stays furry, not cut
+for k in range(44):
+    t = rng.random()
+    u = 1 - t
+    ax = u * u * arm_p0[0] + 2 * u * t * arm_p1[0] + t * t * arm_p2[0]
+    ay = u * u * arm_p0[1] + 2 * u * t * arm_p1[1] + t * t * arm_p2[1]
+    side = 1 if rng.random() < 0.5 else -1
+    r = arm_radius(t) * 0.8
+    fx = ax + 0.56 * r * side
+    fy = ay - 0.83 * r * side
+    ln = rng.uniform(8, 16)
+    stroke(bez((fx, fy), (fx + 0.56 * ln * 0.5 * side, fy - 0.83 * ln * 0.5 * side),
+               (fx + 0.56 * ln * side, fy - 0.83 * ln * side), 5),
+           rng.uniform(2.0, 3.2), fur_tone(FUR, 11), rng.uniform(0.35, 0.6), taper=0.55)
+# a soft crease of shadow where the wrist disappears behind the paw
+ellipse(756, 886, 44, 27, FUR_SHADE, 0.32, feather=12, rot=ARM_ROT)
 ellipse(672, 852, 158, 128, FUR, 1.0, feather=6, rot=-0.18)
 # toe bumps along the top of the paw so it reads as toes, not an egg
 for tx, ty in [(586, 806), (640, 780), (698, 778), (748, 800)]:
