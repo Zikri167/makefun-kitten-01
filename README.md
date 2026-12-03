@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115/Zikri167/makefun-kitten-01/rank.svg)](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115)
 [![reward](https://make.fun/badge/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115/Zikri167/makefun-kitten-01/reward.svg)](https://make.fun/bounty/u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115?utm_source=github&utm_medium=readme&utm_campaign=u-rainaaprilia-cutest-kitten-picture-showdown-f4a97115)
 
-Peek & Reach: a cream kitten with ginger-tipped ears peeks over a soft knitted blanket, pleading amber eyes up at the viewer, one big paw reaching out with pink toe beans. The picture is painted procedurally by `gen.py` (Python standard library only, rendered at 2x and downscaled) into a 1024x1024 `entry.png`; `main.ts` validates the PNG and copies it to the output directory.
+Big Eyes v4: a photorealistic close-up portrait of one tiny cream-and-ginger kitten, its round face filling the frame, huge sparkling blue-green eyes looking straight at the viewer, chin resting on a soft knitted blanket in warm window light. The picture was rendered at build time and prepared by `gen.py` (downscaled to 896x896, optimized truecolor PNG under the 1 MiB cap) into the committed `entry.png`; `main.ts` walks the PNG chunks, verifies every CRC, and copies the picture to the output directory.
 
 ## Run it
 
